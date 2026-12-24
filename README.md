@@ -37,13 +37,15 @@ Sets whether the component is in edit mode (allows creation of skips and bounds)
 
 `link`
 
-A YouTube or SafeYT link for viewing or editing.
+A YouTube or SafeYT link for viewing or editing. YouTube links can use `watch?v=`, `youtu.be`, `/live/`, `/shorts/`, or `/embed/`.
 
 `onSafeYTLinkChange`
 
 This hook is called by the component whenever the output SafeYT link is changed. You most likely want to pass in a setter in order to keep track of what the SafeYT link is so it can be exported by a user after editing is complete. This hook has little meaning - but can be called nonetheless - when `isEditMode` is `false`.
 
 ## Releases
+### 2.1.11
+- Recognize YouTube `/live/`, `/shorts/`, and `/embed/` URLs so those links can be edited and converted through SafeYT.
 ### 2.1.3
 - Fix issue where the playback would get stuck at video end. Now pressing play again starts the video over, and still respects the skips.
 - Fix bug where starting skips did not take effect on mobile playback.

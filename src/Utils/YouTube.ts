@@ -31,6 +31,13 @@ export default class YouTube {
     // https://youtu.be/sjxFJ5plpgY
     // https://youtu.be/sjxFJ5plpgY?si=A0wdNWR12pXcpE2C
     /^(https?:)?(\/\/)?((www\.|m\.)?youtu.be\/)(?<videoId>[\w\-]{5,20})/i,
+
+    // Designed to match path-based youtube links
+    // https://www.youtube.com/live/2BVBfqfQL9g?si=3Y5_ZKcroWXeYkhb
+    // https://www.youtube.com/shorts/sjxFJ5plpgY
+    // https://www.youtube.com/embed/sjxFJ5plpgY
+    // https://www.youtube-nocookie.com/embed/sjxFJ5plpgY
+    /^(https?:)?(\/\/)?((www\.|m\.)?youtube(-nocookie|kids)?\.com\/(live|shorts|embed)\/(?<videoId>[\w\-]{5,20}))/i,
   ];
 
   static extractVideoId(youTubeUrl: string): string | undefined {
