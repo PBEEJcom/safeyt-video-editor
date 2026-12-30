@@ -145,25 +145,31 @@ const SafeYTVideoEditor = (props: SafeYTDialogProps) => {
     newStartingSkip: TimeSegment | undefined,
     newEndingSkip: TimeSegment | undefined,
   ) => {
-    newSkips.forEach((skip, index) => {
-      newSkips.forEach((cs) => {
-        if (cs.start < skip.end && cs.end > skip.end) {
-          newSkips[index].end = cs.start;
+    const minBound = newStartingSkip ? newStartingSkip.end : 0;
+    const maxBound = newEndingSkip ? Math.min(newEndingSkip.start, fullVideoDuration) : fullVideoDuration;
+
+    const normalizedSkips = newSkips
+      .map((skip) => ({
+        ...skip,
+        start: Math.max(skip.start, minBound),
+        end: maxBound > 0 ? Math.min(skip.end, maxBound) : skip.end,
+      }))
+      .filter((skip) => skip.end > skip.start);
+
+    normalizedSkips.forEach((skip, index) => {
+      normalizedSkips.forEach((cs, csIndex) => {
+        if (csIndex !== index && cs.start < skip.end && cs.end > skip.end) {
+          normalizedSkips[index].end = cs.start;
         }
       });
-
-      if (newStartingSkip && newStartingSkip.end > skip.start && newStartingSkip.end < skip.end) {
-        newSkips[index].start = newStartingSkip.end;
-      }
-
-      if (newEndingSkip && newEndingSkip.start < skip.end && newEndingSkip.start > skip.start) {
-        newSkips[index].end = newEndingSkip.start;
-      }
     });
 
-    setSkips(newSkips);
+    const validSkips = normalizedSkips.filter((skip) => skip.end > skip.start);
+
+    setSkips(validSkips);
     setStartingSkip(newStartingSkip);
     setEndingSkip(newEndingSkip);
+    return validSkips;
   };
 
   const onToggleFullscreen = async () => {
@@ -228,8 +234,16 @@ const SafeYTVideoEditor = (props: SafeYTDialogProps) => {
   };
 
   const addDefaultSkip = () => {
-    const startTimeSeconds = (player?.getCurrentTime() || 0) + 1;
-    const endTimeSeconds = startTimeSeconds + 15;
+    const minBound = startingSkip ? startingSkip.end : 0;
+    const maxBound = endingSkip ? Math.min(endingSkip.start, fullVideoDuration) : fullVideoDuration;
+    if (maxBound > 0 && maxBound - minBound < 1) {
+      return;
+    }
+
+    const rawStart = (player?.getCurrentTime() || 0) + 1;
+    const startTimeSeconds =
+      maxBound > 0 ? Math.min(Math.max(rawStart, minBound), Math.max(minBound, maxBound - 1)) : Math.max(rawStart, minBound);
+    const endTimeSeconds = maxBound > 0 ? Math.min(startTimeSeconds + 15, maxBound) : startTimeSeconds + 15;
 
     const newSkip = {
       start: startTimeSeconds,
@@ -237,8 +251,10 @@ const SafeYTVideoEditor = (props: SafeYTDialogProps) => {
     };
 
     const newSkips = skips.concat(newSkip);
-    checkForSkipCollisionsAndUpdateSkips(newSkips, startingSkip, endingSkip);
-    handleEditSkip(newSkips.length - 1, false);
+    const updatedSkips = checkForSkipCollisionsAndUpdateSkips(newSkips, startingSkip, endingSkip);
+    if (updatedSkips.length > 0) {
+      handleEditSkip(updatedSkips.length - 1, false);
+    }
   };
 
   const playVideo = useCallback(
